@@ -1,0 +1,38 @@
+<h2>单屏最小方案：本地电脑充当服务端</h2>
+<p class="subtitle">先只验证一条端到端语音翻译链路；诊前结构化、病历草稿和患者文件暂不进入首轮。</p>
+
+<div class="section">
+  <div class="mockup">
+    <div class="mockup-header">实时链路</div>
+    <div class="mockup-body" style="display:flex;align-items:center;gap:12px;justify-content:space-between;text-align:center">
+      <div><strong>外接麦克风</strong><br><span class="subtitle">单人采音</span></div>
+      <div>→</div>
+      <div><strong>RK 翻译机</strong><br><span class="subtitle">采集、显示、播放</span></div>
+      <div>→ Wi-Fi / LAN →</div>
+      <div><strong>本地电脑</strong><br><span class="subtitle">ASR、翻译、TTS、会话</span></div>
+      <div>→</div>
+      <div><strong>RK 翻译机</strong><br><span class="subtitle">字幕与语音回传</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="split">
+  <div class="mockup">
+    <div class="mockup-header">翻译机单屏</div>
+    <div class="mockup-body">
+      <div class="label">连接正常 · 中文 → 泰文</div>
+      <h3>按住说话</h3>
+      <p>原文实时显示，最终译文回传后固定显示。</p>
+      <div class="placeholder">中文原文 / 泰文译文</div>
+      <button class="mock-button">按住麦克风说话</button>
+    </div>
+  </div>
+  <div class="mockup">
+    <div class="mockup-header">本地电脑服务</div>
+    <div class="mockup-body">
+      <div class="label">M0 范围</div>
+      <p>接收音频流、连续转写、翻译、TTS 回传、连接状态。</p>
+      <p>不保存原始录音；断网时明确提示“翻译不可用”。</p>
+    </div>
+  </div>
+</div>

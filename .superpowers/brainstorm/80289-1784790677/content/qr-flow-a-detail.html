@@ -1,0 +1,96 @@
+<style>
+  .flow { display:grid; gap:18px; }
+  .state-title { display:flex; align-items:center; gap:9px; margin-bottom:8px; }
+  .step-no { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#172033; color:#fff; font-weight:700; }
+  .device { aspect-ratio:16/9; background:#f4f7fb; color:#172033; border:1px solid #cfd7e4; border-radius:12px; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; }
+  .top { height:46px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; background:#111827; color:#fff; }
+  .top strong { font-size:17px; }
+  .body { height:calc(100% - 46px); padding:14px 18px; }
+  .summary-strip { display:flex; align-items:center; gap:12px; padding:10px 13px; border-radius:10px; background:#e9f9ef; }
+  .qr-small,.qr-large { background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0/14px 14px; border:6px solid #fff; box-shadow:0 0 0 1px #cfd7e4; }
+  .qr-small { width:68px; height:68px; }
+  .qr-large { width:205px; height:205px; background-size:22px 22px; border-width:10px; }
+  .grow { flex:1; }
+  .muted { color:#68758a; font-size:13px; }
+  .status { color:#17663a; font-weight:700; }
+  .button { display:inline-block; padding:8px 13px; border-radius:8px; background:#2563eb; color:#fff; font-weight:700; }
+  .button.disabled { background:#d7dde7; color:#68758a; }
+  .conversation { display:grid; grid-template-columns:3fr 1fr; gap:12px; margin-top:12px; }
+  .panel { background:#fff; padding:13px; border-radius:10px; min-height:125px; }
+  .line { height:9px; background:#e8edf4; border-radius:5px; margin:9px 0; }
+  .short { width:62%; }
+  .qr-page { height:100%; display:flex; align-items:center; justify-content:center; gap:30px; background:#fff; border-radius:10px; }
+  .qr-copy h3 { margin:0 0 8px; }
+  .visit-code { font-family:ui-monospace,monospace; background:#eef2f7; padding:5px 8px; border-radius:6px; }
+  .summary-grid { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:9px; margin-top:11px; }
+  .summary-item { background:#fff; border-radius:9px; padding:11px; }
+  .risk { color:#991b1b; font-weight:700; }
+  .footer-actions { display:flex; align-items:center; justify-content:space-between; margin-top:11px; }
+  @media (max-width:760px) { .device { aspect-ratio:auto; min-height:360px; } .summary-grid,.conversation { grid-template-columns:1fr; } .qr-page { flex-direction:column; } }
+</style>
+
+<h2>方案 A · 最终交互状态</h2>
+<p class="subtitle">一个就诊 ID 贯穿患者诊前 H5、翻译机诊中会话和医生审核。</p>
+
+<div class="flow">
+  <section>
+    <div class="state-title"><span class="step-no">1</span><h3>首页：尚未填写</h3></div>
+    <div class="device">
+      <div class="top"><strong>牙科沟通 Agent</strong><span>初诊咨询 · RK-DEMO-001</span></div>
+      <div class="body">
+        <div class="summary-strip">
+          <div class="qr-small"></div>
+          <div class="grow"><strong>患者诊前登记</strong><div class="muted">尚未提交 · 请患者用手机扫码填写</div></div>
+          <span class="button">显示全屏二维码</span>
+        </div>
+        <div class="conversation">
+          <div class="panel"><strong>诊中翻译</strong><div class="line"></div><div class="line short"></div></div>
+          <div class="panel"><strong>Agent 状态</strong><p class="muted">等待诊前登记完成</p><span class="button disabled">开始翻译</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="state-title"><span class="step-no">2</span><h3>全屏二维码：患者正在填写</h3></div>
+    <div class="device">
+      <div class="top"><strong>患者诊前登记</strong><span>返回首页</span></div>
+      <div class="body">
+        <div class="qr-page">
+          <div class="qr-large"></div>
+          <div class="qr-copy">
+            <h3>请患者使用手机扫码</h3>
+            <p>选择 中文 · English · ไทย<br>填写症状、病史、过敏、用药和授权</p>
+            <p class="visit-code">RK-DEMO-001</p>
+            <p class="status">● 等待患者提交…</p>
+            <span class="button">刷新状态</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="state-title"><span class="step-no">3</span><h3>提交完成：摘要核对后进入翻译</h3></div>
+    <div class="device">
+      <div class="top"><strong>牙科沟通 Agent</strong><span class="status">✓ 诊前信息已提交</span></div>
+      <div class="body">
+        <div class="summary-grid">
+          <div class="summary-item"><strong>本次目标</strong><p>了解右下后牙咬合痛的原因和下一步检查</p></div>
+          <div class="summary-item"><strong>症状</strong><p>约两周 · 咬硬物疼 · 平时不疼</p></div>
+          <div class="summary-item"><strong>关键风险</strong><p class="risk">青霉素过敏</p></div>
+        </div>
+        <div class="footer-actions"><span class="status">✓ AI 辅助与采音授权已确认</span><span><span class="button disabled">重新显示二维码</span> <span class="button">开始诊中翻译</span></span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="options" style="margin-top:20px">
+  <div class="option" data-choice="approve-flow-a" onclick="toggleSelect(this)">
+    <div class="letter">✓</div><div class="content"><h3>确认这个交互流程</h3><p>按该状态流进入技术设计和实现。</p></div>
+  </div>
+  <div class="option" data-choice="revise-flow-a" onclick="toggleSelect(this)">
+    <div class="letter">↺</div><div class="content"><h3>需要调整</h3><p>在终端告诉我需要修改的状态或文案。</p></div>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+#!/bin/sh
+
+output="$1"
+lock="${output}.lock"
+overlap="${output}.overlap"
+
+if ! mkdir "$lock" 2>/dev/null; then
+  : > "$overlap"
+fi
+
+cleanup() {
+  sleep 0.2
+  rmdir "$lock" 2>/dev/null || true
+  exit 0
+}
+
+trap cleanup TERM INT
+dd if=/dev/zero of="$output" bs=44 count=1 2>/dev/null
+
+while :; do
+  sleep 0.02
+done

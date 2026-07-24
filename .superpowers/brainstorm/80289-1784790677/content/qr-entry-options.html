@@ -1,0 +1,79 @@
+<style>
+  .device { aspect-ratio:16/9; background:#f4f7fb; color:#172033; border:1px solid #cfd7e4; border-radius:10px; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif; }
+  .device-bar { display:flex; align-items:center; justify-content:space-between; background:#111827; color:#fff; padding:9px 12px; font-weight:700; }
+  .device-body { padding:12px; height:calc(100% - 38px); display:flex; gap:10px; }
+  .agent-main { flex:1; background:#fff; border-radius:9px; padding:12px; }
+  .agent-side { width:32%; background:#fff; border-radius:9px; padding:12px; }
+  .previsit { display:flex; align-items:center; gap:10px; background:#e9f9ef; border-radius:9px; padding:11px; margin-bottom:9px; }
+  .previsit strong { display:block; }
+  .previsit small { color:#536176; }
+  .qr-mini { width:58px; height:58px; background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0/12px 12px; border:5px solid #fff; box-shadow:0 0 0 1px #cfd7e4; }
+  .qr-large { width:42%; aspect-ratio:1; background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0/18px 18px; border:9px solid #fff; box-shadow:0 0 0 1px #cfd7e4; }
+  .qr-screen { width:100%; display:flex; align-items:center; justify-content:center; gap:18px; background:#fff; border-radius:9px; padding:12px; }
+  .primary-action { display:inline-block; margin-top:7px; background:#2563eb; color:#fff; border-radius:7px; padding:7px 11px; font-weight:700; }
+  .ghost-lines { height:8px; border-radius:5px; background:#e8edf4; margin:8px 0; }
+  .ghost-lines.short { width:65%; }
+  .corner-qr { float:right; width:78px; height:78px; background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0/14px 14px; border:6px solid #fff; box-shadow:0 0 0 1px #cfd7e4; margin-left:8px; }
+  .recommended { display:inline-block; font-size:12px; background:#e9f9ef; color:#17663a; border-radius:999px; padding:3px 8px; margin-left:5px; }
+</style>
+
+<h2>翻译机上的诊前二维码，哪种入口更合适？</h2>
+<p class="subtitle">三种方案都显示本次就诊二维码；区别是出现时机和是否占用诊中界面。</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="device">
+        <div class="device-bar"><span>牙科沟通 Agent</span><span>RK-DEMO-001</span></div>
+        <div class="device-body">
+          <div class="agent-main">
+            <div class="previsit">
+              <div class="qr-mini"></div>
+              <div><strong>患者诊前登记</strong><small>尚未提交 · 请患者扫码填写</small><span class="primary-action">显示全屏二维码</span></div>
+            </div>
+            <div class="ghost-lines"></div><div class="ghost-lines short"></div>
+          </div>
+          <div class="agent-side"><strong>Agent 状态</strong><div class="ghost-lines"></div><div class="ghost-lines"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. 首页入口 → 全屏二维码 <span class="recommended">推荐</span></h3>
+      <p>首页始终可见诊前状态；点击后给患者一个大二维码。提交完成后显示摘要并解锁“开始翻译”。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="device">
+        <div class="device-bar"><span>患者诊前登记</span><span>返回</span></div>
+        <div class="device-body">
+          <div class="qr-screen">
+            <div class="qr-large"></div>
+            <div><strong>请用手机扫码填写</strong><p>中文 · English · ไทย</p><span class="primary-action">刷新提交状态</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. 启动后自动全屏显示</h3>
+      <p>最少操作，但复诊、无需填写或需要先翻译时会被二维码页面阻挡。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="device">
+        <div class="device-bar"><span>牙科沟通 Agent</span><span>诊中翻译</span></div>
+        <div class="device-body">
+          <div class="agent-main"><div class="corner-qr"></div><strong>患者说 · 中文</strong><div class="ghost-lines"></div><div class="ghost-lines"></div><div class="ghost-lines short"></div></div>
+          <div class="agent-side"><strong>扫码补充诊前信息</strong><p>二维码始终显示</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. 诊中界面常驻小二维码</h3>
+      <p>随时可扫，但二维码较小、占用翻译空间，也容易把“诊前填写”和“诊中沟通”混在一起。</p>
+    </div>
+  </div>
+</div>

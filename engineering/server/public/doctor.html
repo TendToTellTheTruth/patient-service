@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>牙医审核</title><link rel="stylesheet" href="/ui.css"></head>
+<body>
+<header class="topbar"><div class="topbar-inner"><div><div class="brand">牙医审核工作台</div><div class="subtitle">诊前摘要、原文依据和患者小结发布</div></div><span id="visit-status" class="badge">读取中</span></div></header>
+<main class="container">
+  <div id="doctor-status" class="notice">正在读取就诊…</div>
+  <div class="page-grid">
+    <section>
+      <div class="card"><h2>诊前一页摘要</h2><div id="intake-summary"></div></div>
+      <div class="card"><h2>最终对话原文依据</h2><div id="conversation-evidence" class="conversation">尚无最终对话</div></div>
+      <div class="card"><h2>医生记录草稿</h2><form id="doctor-draft"><div class="field-grid">
+        <div class="field full"><label>主诉</label><textarea name="chiefComplaint"></textarea></div>
+        <div class="field"><label>相关病史</label><textarea name="relevantHistory"></textarea></div>
+        <div class="field"><label>过敏</label><textarea name="allergies"></textarea></div>
+        <div class="field"><label>当前用药</label><textarea name="medications"></textarea></div>
+        <div class="field"><label>既往牙科操作</label><textarea name="previousDental"></textarea></div>
+        <div class="field full"><label>检查观察（牙医填写）</label><textarea name="examinationObservation"></textarea></div>
+        <div class="field full"><label>已解释的治疗路径（牙医填写）</label><textarea name="explainedOptions"></textarea></div>
+        <div class="field full"><label>待确认事项</label><textarea name="pendingItems"></textarea></div>
+      </div><div class="actions"><button class="button" type="submit">保存医生记录草稿</button></div></form></div>
+    </section>
+    <aside>
+      <div class="card"><h2>关键实体确认</h2><div id="critical-entities" class="checks"></div><div class="actions"><button id="confirm-entities" class="button" type="button">确认所列实体</button></div></div>
+      <div class="card"><h2>患者小结草稿</h2><form id="patient-draft">
+        <div class="field"><label>本次讨论</label><textarea name="discussion"></textarea></div>
+        <div class="field"><label>牙医确认的下一步</label><textarea name="plan"></textarea></div>
+        <div class="field"><label>费用构成</label><textarea name="fees"></textarea></div>
+        <div class="field"><label>注意事项</label><textarea name="instructions"></textarea></div>
+        <div class="field"><label>危险信号</label><textarea name="warningSigns"></textarea></div>
+        <div class="field"><label>复诊安排</label><textarea name="followUp"></textarea></div>
+        <div class="field"><label>理解确认题（每行一题）</label><textarea name="teachBackQuestions"></textarea></div>
+        <div class="actions"><button class="button" type="submit">保存患者小结草稿</button><button id="publish-summary" class="button primary" type="button">牙医确认并发布</button></div>
+      </form></div>
+    </aside>
+  </div>
+  <div class="actions"><button id="generate-drafts" class="button primary" type="button">根据诊前与最终对话生成草稿</button><button id="refresh" class="button" type="button">刷新</button></div>
+</main><script type="module" src="/doctor.js"></script>
+</body></html>

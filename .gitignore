@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+docs/.current_product_flow_render_v*/
+.gradle/
+**/build/
+node_modules/
+.superpowers/brainstorm/*/state/

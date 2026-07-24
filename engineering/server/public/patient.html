@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>牙科就诊助手</title>
+  <link rel="stylesheet" href="/ui.css">
+</head>
+<body>
+  <header class="topbar"><div class="topbar-inner">
+    <div><div class="brand" data-i18n="title">牙科就诊助手</div><div class="subtitle" data-i18n="subtitle">诊前信息与诊后小结</div></div>
+    <label><span data-i18n="language">语言</span>
+      <select id="language"><option value="zh">中文</option><option value="en">English</option><option value="th">ไทย</option></select>
+    </label>
+  </div></header>
+
+  <main class="container">
+    <div id="page-status" class="notice">正在读取就诊信息…</div>
+
+    <section id="intake-view" class="card hidden">
+      <h1 data-i18n="intakeTitle">诊前轻问诊</h1>
+      <p class="muted" data-i18n="intakeHelp">请填写您本人了解的信息；AI 不判断适合什么治疗。</p>
+      <form id="intake-form">
+        <div class="field-grid">
+          <div class="field full"><label data-i18n="goal">本次目标与最关注的问题 *</label><textarea name="goal" required></textarea></div>
+          <div class="field full"><label data-i18n="concerns">疼痛、开始时间、诱因及其他症状 *</label><textarea name="concerns" required></textarea></div>
+          <div class="field"><label data-i18n="previousDental">既往牙科操作</label><textarea name="previousDental"></textarea></div>
+          <div class="field"><label data-i18n="medicalHistory">疾病史</label><textarea name="medicalHistory"></textarea></div>
+          <div class="field"><label data-i18n="allergies">过敏史</label><input name="allergies"></div>
+          <div class="field"><label data-i18n="medications">当前用药</label><input name="medications"></div>
+          <div class="field"><label data-i18n="pregnancy">妊娠相关</label><input name="pregnancy"></div>
+          <div class="field"><label data-i18n="anesthesiaIssues">既往麻醉问题</label><input name="anesthesiaIssues"></div>
+          <div class="field"><label data-i18n="bleedingRisk">出血或抗凝相关</label><input name="bleedingRisk"></div>
+        </div>
+        <h3 data-i18n="wantsTitle">希望牙医重点解释</h3>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="wantsCosts"><span data-i18n="wantsCosts">费用构成</span></label>
+          <label class="check"><input type="checkbox" name="wantsRecovery"><span data-i18n="wantsRecovery">恢复时间和准备事项</span></label>
+          <label class="check"><input type="checkbox" name="wantsAlternatives"><span data-i18n="wantsAlternatives">可选择的治疗路径</span></label>
+        </div>
+        <h3 data-i18n="consentTitle">AI 辅助与采音授权</h3>
+        <div class="checks">
+          <label class="check"><input type="checkbox" name="aiConsent"><span data-i18n="aiConsent">我同意本次就诊使用 AI 辅助整理和翻译；我可以随时退出。</span></label>
+          <label class="check"><input type="checkbox" name="audioConsent"><span data-i18n="audioConsent">我同意本次沟通采音；工程验证不保存原始录音。</span></label>
+        </div>
+        <div class="actions"><button class="button primary" type="submit" data-i18n="submit">提交诊前信息</button></div>
+      </form>
+      <div id="intake-status" class="status-line"></div>
+    </section>
+
+    <section id="waiting-view" class="card hidden">
+      <h2 data-i18n="waitingTitle">诊前信息已提交</h2>
+      <p data-i18n="waitingText">牙医将结合当面沟通进行确认。诊后小结发布后会显示在本页面。</p>
+    </section>
+
+    <section id="summary-view" class="card hidden">
+      <div><span class="badge" data-i18n="approved">牙医已确认</span><span id="summary-version" class="badge"></span></div>
+      <h1 data-i18n="summaryTitle">本次就诊小结</h1>
+      <div id="summary-content"></div>
+      <div id="teach-back">
+        <h2 data-i18n="teachBackTitle">理解确认</h2>
+        <form id="teach-back-form"><div id="teach-back-questions"></div><div class="actions"><button class="button primary" type="submit" data-i18n="teachBackSubmit">提交理解确认</button></div></form>
+        <div id="teach-back-status" class="status-line"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/patient.js"></script>
+</body>
+</html>
