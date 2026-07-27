@@ -25,6 +25,7 @@ public final class AgentController {
 
     private static final Set<String> LANGUAGES = Set.of("zh", "en", "th");
     private final String visitId;
+    private final String deviceToken;
     private final Transport transport;
     private final MicControl mic;
     private SessionState sessionState = new SessionState();
@@ -35,7 +36,17 @@ public final class AgentController {
     private boolean consultationStarted;
 
     public AgentController(String visitId, Transport transport, MicControl mic) {
+        this(visitId, "", transport, mic);
+    }
+
+    public AgentController(
+            String visitId,
+            String deviceToken,
+            Transport transport,
+            MicControl mic
+    ) {
         this.visitId = visitId;
+        this.deviceToken = deviceToken;
         this.transport = transport;
         this.mic = mic;
     }
@@ -55,6 +66,7 @@ public final class AgentController {
     public void connect() {
         sessionState.apply(SessionState.Event.CONNECT);
         transport.sendJson("{\"event\":\"session.start\",\"visitId\":" + quote(visitId)
+                + (deviceToken.isEmpty() ? "" : ",\"deviceToken\":" + quote(deviceToken))
                 + ",\"patientLanguage\":" + quote(patientLanguage)
                 + ",\"doctorLanguage\":" + quote(doctorLanguage) + "}");
     }

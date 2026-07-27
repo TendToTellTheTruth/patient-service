@@ -20,12 +20,18 @@ public final class PostvisitClient implements PostvisitCoordinator.Gateway, Auto
     private static final int JSON_LIMIT = 1024 * 1024;
     private static final int PNG_LIMIT = 2 * 1024 * 1024;
     private final String baseUrl;
+    private final String deviceToken;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean closed;
 
     public PostvisitClient(String baseUrl) {
+        this(baseUrl, "");
+    }
+
+    public PostvisitClient(String baseUrl, String deviceToken) {
         this.baseUrl = baseUrl.endsWith("/")
                 ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        this.deviceToken = deviceToken;
     }
 
     @Override public void fetchState(String visitId, Callback<PostvisitState> callback) {
@@ -62,6 +68,9 @@ public final class PostvisitClient implements PostvisitCoordinator.Gateway, Auto
                 connection.setConnectTimeout(3000);
                 connection.setReadTimeout(5000);
                 connection.setRequestMethod("GET");
+                if (!deviceToken.isEmpty()) {
+                    connection.setRequestProperty("Authorization", "Bearer " + deviceToken);
+                }
                 connection.setUseCaches(false);
                 int status = connection.getResponseCode();
                 InputStream stream = status == 200

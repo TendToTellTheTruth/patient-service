@@ -15,7 +15,7 @@ test('patient H5 includes three languages structured dental intake consent and s
   for (const field of [
     'goal', 'concerns', 'previousDental', 'medicalHistory', 'allergies', 'medications',
     'pregnancy', 'anesthesiaIssues', 'bleedingRisk', 'wantsCosts', 'wantsRecovery',
-    'wantsAlternatives', 'aiConsent', 'audioConsent',
+    'wantsAlternatives', 'consentAi', 'consentAudio', 'consentSummary',
   ]) {
     assert.match(html, new RegExp(`name="${field}"`));
   }
@@ -39,8 +39,8 @@ test('admin page creates visit and displays patient QR and endpoint links', asyn
   assert.match(html, /name="dentistName"/);
   assert.match(html, /id="patient-qr"/);
   assert.match(script, /\/api\/admin\/visits/);
-  assert.match(script, /patientUrl/);
-  assert.match(script, /doctorUrl/);
+  assert.match(script, /publicToken/);
+  assert.match(script, /doctorToken/);
 });
 
 test('dentist page contains source evidence entity confirmation draft editing and publish controls', async () => {

@@ -30,6 +30,13 @@ input, select, textarea { width: 100%; border: 1px solid #cfd7e4; border-radius:
 textarea { min-height: 94px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 3px solid rgba(37, 99, 235, .16); border-color: #2563eb; }
 .checks { display: grid; gap: 10px; }
+.consent-grid { display: grid; gap: 12px; }
+.consent-item { border: 1px solid #d8e0eb; padding: 14px; }
+.consent-item label { display: inline-flex; align-items: center; gap: 6px; margin: 8px 20px 0 0; }
+.consent-item input { width: auto; }
+fieldset[data-summary-scope] { border: 1px solid #d8e0eb; margin: 0 0 16px; padding: 14px; }
+fieldset legend { font-weight: 700; padding: 0 6px; }
+.preview-check { margin-top: 14px; }
 .check { display: flex; gap: 9px; align-items: flex-start; font-weight: 500; }
 .check input { width: auto; margin-top: 4px; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }

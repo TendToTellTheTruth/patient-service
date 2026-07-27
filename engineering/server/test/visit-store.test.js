@@ -52,6 +52,9 @@ test('creates a visit with a public token and safe initial projection', () => {
     summary: null,
     summaryVersion: 0,
     teachBackResponses: [],
+    stage: 'created',
+    stageStatus: 'ready',
+    nextAction: 'complete_previsit',
   });
 });
 
@@ -154,9 +157,10 @@ test('records teach-back only after a patient summary is published', () => {
   const responses = store.submitTeachBack('token-1', [
     { questionIndex: 0, answer: '联系门诊或紧急服务' },
     { questionIndex: 1, answer: '先检查，再确认治疗路径' },
+    { questionIndex: 2, answer: '费用仍待确认' },
   ]);
 
-  assert.equal(responses.length, 2);
+  assert.equal(responses.length, 3);
   assert.equal(responses[0].submittedAt, '2026-07-23T06:00:00.000Z');
 });
 
@@ -170,10 +174,16 @@ test('device previsit projection is pending and excludes the public token', () =
     patientDisplayName: '演示患者',
     patientLanguage: 'zh',
     status: 'pending',
-    consent: { ai: false, audio: false },
+    readiness: 'pending',
+    consent: {
+      ai: 'declined', audio: 'declined', summary: 'declined',
+      language: 'zh', textVersion: 'legacy',
+      recordedAt: '2026-07-23T06:00:00.000Z',
+    },
     summary: null,
     intakeDetails: null,
     updatedAt: '2026-07-23T06:00:00.000Z',
+    stage: 'created', stageStatus: 'ready', nextAction: 'complete_previsit',
   });
   assert.equal('publicToken' in device, false);
 });
@@ -185,7 +195,11 @@ test('device previsit projection exposes a safe summary and complete read-only i
   const device = store.getDevicePrevisit('RK-DEMO-001');
 
   assert.equal(device.status, 'submitted');
-  assert.deepEqual(device.consent, { ai: true, audio: true });
+  assert.deepEqual(device.consent, {
+    ai: 'accepted', audio: 'accepted', summary: 'accepted',
+    language: 'zh', textVersion: 'legacy-v1',
+    recordedAt: '2026-07-23T06:00:00.000Z',
+  });
   assert.deepEqual(Object.keys(device.summary).sort(), [
     'allergies', 'anesthesiaIssues', 'bleedingRisk',
     'concerns', 'goal', 'medications',
@@ -209,6 +223,7 @@ test('device postvisit projection hides drafts until a patient summary is publis
   assert.deepEqual(store.getDevicePostvisit('RK-DEMO-001'), {
     visitId: 'RK-DEMO-001', status: 'not_ready', summaryVersion: 0,
     approvedAt: null, summary: null,
+    stage: 'created', stageStatus: 'ready', nextAction: 'complete_previsit',
   });
 
   store.submitIntake('token-1', intake);

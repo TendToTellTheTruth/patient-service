@@ -10,6 +10,12 @@ import {
   encodeJsonFrame,
 } from '../src/protocol.js';
 
+test('local system generates an opaque admin token when none is configured', () => {
+  const system = createLocalDentalAgentSystem({ logger: () => {} });
+  assert.notEqual(system.adminToken, 'local-admin');
+  assert.match(system.adminToken, /^[A-Za-z0-9_-]{32,}$/);
+});
+
 function pcmFrame(amplitude, samples = 320) {
   const pcm = Buffer.alloc(samples * 2);
   for (let i = 0; i < samples; i += 1) pcm.writeInt16LE(amplitude, i * 2);
@@ -53,6 +59,7 @@ test('RK final utterance is visible in the matching dentist visit over HTTP', as
     httpHost: '127.0.0.1', httpPort: 0,
     publicBaseUrl: 'http://192.168.100.40:8780',
     logger: () => {},
+    adminToken: null,
     tts: async () => ({
       sampleRate: 16000, channels: 1, pcm: Buffer.from([1, 0, 2, 0]),
     }),

@@ -47,6 +47,25 @@ public class PrevisitStateTest {
         assertThrows(JSONException.class, () -> PrevisitState.parse(body));
     }
 
+    @Test
+    public void explicitConsentStillRequiresServerIdentityReadiness() throws Exception {
+        String pending = "{\"previsit\":{"
+                + "\"visitId\":\"VISIT-001\",\"patientDisplayName\":\"Patient\","
+                + "\"patientLanguage\":\"en\",\"status\":\"submitted\","
+                + "\"readiness\":\"pending_identity\","
+                + "\"consent\":{\"ai\":\"accepted\",\"audio\":\"accepted\","
+                + "\"summary\":\"accepted\",\"language\":\"en\","
+                + "\"textVersion\":\"consent-v1\"},\"summary\":{}}}";
+        PrevisitState pendingState = PrevisitState.parse(pending);
+        assertEquals(PrevisitState.Type.SUBMITTED_IDENTITY_REQUIRED, pendingState.type);
+        assertFalse(pendingState.allowsConsultation());
+
+        PrevisitState readyState = PrevisitState.parse(pending.replace(
+                "pending_identity", "ready"));
+        assertEquals(PrevisitState.Type.SUBMITTED_READY, readyState.type);
+        assertTrue(readyState.allowsConsultation());
+    }
+
     private static String response(boolean ai, boolean audio) {
         return "{\"previsit\":{"
                 + "\"visitId\":\"RK-DEMO-001\",\"patientDisplayName\":\"演示患者\","

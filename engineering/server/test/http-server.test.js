@@ -82,7 +82,10 @@ test('admin creates a visit with LAN patient doctor and QR URLs', async (t) => {
   assert.equal(response.status, 201);
   assert.equal(json.visit.publicToken, 'public-1');
   assert.equal(json.patientUrl, 'http://192.168.100.40:8780/patient.html?token=public-1');
-  assert.equal(json.doctorUrl, 'http://192.168.100.40:8780/doctor.html?visitId=RK-DEMO-001');
+  assert.equal(
+    json.doctorUrl,
+    'http://192.168.100.40:8780/doctor.html?visitId=RK-DEMO-001&doctorToken=public-2',
+  );
   assert.match(json.qrUrl, /\/api\/admin\/visits\/RK-DEMO-001\/qr\.svg$/);
 });
 

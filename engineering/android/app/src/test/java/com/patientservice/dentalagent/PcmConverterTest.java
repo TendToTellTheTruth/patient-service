@@ -8,9 +8,9 @@ import org.junit.Test;
 
 public class PcmConverterTest {
     @Test
-    public void mixesCh0Ch1AndDownsamples48kEightChannelPcmTo16kMono() {
+    public void mixesCh4Ch5AndDownsamples48kEightChannelPcmTo16kMono() {
         PcmConverter converter = new PcmConverter();
-        byte[] input = frames(
+        byte[] input = framesWithCh4Ch5(
                 new int[][] {
                     {300, 600},
                     {600, 900},
@@ -29,7 +29,9 @@ public class PcmConverterTest {
     @Test
     public void incompleteEightChannelFrameIsCarriedToNextCall() {
         PcmConverter converter = new PcmConverter();
-        byte[] complete = frames(new int[][] {{300, 600}, {600, 900}, {900, 1200}, {1200, 1800}});
+        byte[] complete = framesWithCh4Ch5(
+                new int[][] {{300, 600}, {600, 900}, {900, 1200}, {1200, 1800}}
+        );
 
         byte[] first = converter.convert(slice(complete, 0, 19));
         byte[] second = converter.convert(slice(complete, 19, complete.length));
@@ -39,12 +41,17 @@ public class PcmConverterTest {
         assertEquals(0, converter.pendingByteCount());
     }
 
-    private static byte[] frames(int[][] channels) {
+    private static byte[] framesWithCh4Ch5(int[][] channels) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         for (int[] pair : channels) {
+            writeLe16(out, 11_000);
+            writeLe16(out, -11_000);
+            writeLe16(out, 0);
+            writeLe16(out, 0);
             writeLe16(out, pair[0]);
             writeLe16(out, pair[1]);
-            for (int channel = 2; channel < 8; channel++) writeLe16(out, 0);
+            writeLe16(out, 0);
+            writeLe16(out, 0);
         }
         return out.toByteArray();
     }

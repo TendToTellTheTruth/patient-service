@@ -10,6 +10,7 @@ import org.json.JSONObject;
 public final class PrevisitState {
     public enum Type {
         PENDING,
+        SUBMITTED_IDENTITY_REQUIRED,
         SUBMITTED_READY,
         SUBMITTED_BLOCKED
     }
@@ -49,14 +50,17 @@ public final class PrevisitState {
     public static PrevisitState parse(String body) throws JSONException {
         JSONObject value = new JSONObject(body).getJSONObject("previsit");
         JSONObject consent = value.getJSONObject("consent");
-        boolean ai = consent.optBoolean("ai", false);
-        boolean audio = consent.optBoolean("audio", false);
+        boolean ai = accepted(consent, "ai");
+        boolean audio = accepted(consent, "audio");
         String status = value.getString("status");
         Type type;
         if ("pending".equals(status)) {
             type = Type.PENDING;
         } else if ("submitted".equals(status)) {
-            type = ai && audio ? Type.SUBMITTED_READY : Type.SUBMITTED_BLOCKED;
+            String readiness = value.optString("readiness", ai && audio ? "ready" : "manual_flow");
+            if ("ready".equals(readiness)) type = Type.SUBMITTED_READY;
+            else if ("pending_identity".equals(readiness)) type = Type.SUBMITTED_IDENTITY_REQUIRED;
+            else type = Type.SUBMITTED_BLOCKED;
         } else {
             throw new JSONException("unsupported previsit status: " + status);
         }
@@ -107,5 +111,11 @@ public final class PrevisitState {
 
     public boolean allowsConsultation() {
         return type == Type.SUBMITTED_READY;
+    }
+
+    private static boolean accepted(JSONObject value, String key) {
+        Object decision = value.opt(key);
+        if (decision instanceof Boolean booleanValue) return booleanValue;
+        return "accepted".equals(String.valueOf(decision));
     }
 }

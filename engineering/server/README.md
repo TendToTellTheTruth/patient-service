@@ -9,9 +9,9 @@
 
 主要入口：
 
-- `/`：门诊管理员创建就诊与二维码。
-- `/doctor.html?visitId=...`：牙医查看诊前摘要、最终对话依据、双草稿、关键实体和发布状态。
-- `/patient.html?token=...`：患者诊前填写，发布前等待，发布后查看最新小结并提交 teach-back。
+- `/`：门诊管理员通过 `LOCAL_ADMIN_TOKEN` 创建就诊，查看五阶段状态、设备配对码、患者验证码和可恢复入口。
+- `/doctor.html?visitId=...&doctorToken=...`：牙医通过就诊专属令牌查看依据，分别确认医生记录、关键实体和双语患者版本后发布。
+- `/patient.html?token=...`：患者先输入六位验证码，再完成分项授权、诊前填写、自动等待发布和 teach-back。
 - `/api/health`：健康检查和当前局域网公开地址。
 
-当前 `MockProvider` 明确返回 `simulated: true`，只验证硬件、协议、UI 和跨端状态流。真实患者试点前必须替换为现有云端 ASR／翻译接口，并完成三语牙科实体和安全评测。
+实时最终片段使用 `sessionId + sequence` 幂等写入。当前本地 Bearer 令牌只用于工程验证访问边界，不替代生产身份系统。`MockProvider` 明确返回 `simulated: true`，真实患者试点前必须替换为现有云端 ASR／翻译接口，并完成三语牙科实体和安全评测。

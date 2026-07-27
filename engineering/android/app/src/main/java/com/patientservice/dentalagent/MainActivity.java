@@ -21,6 +21,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -35,10 +36,6 @@ import java.util.List;
 public final class MainActivity extends Activity {
     private static final String LOG_TAG = "DentalAgentValidation";
     private static final int REQUEST_RECORD_AUDIO = 100;
-    private static final String VISIT_ID = "RK-DEMO-001";
-    private static final String[] LANGUAGE_LABELS = {"中文", "English", "ไทย"};
-    private static final String[] LANGUAGE_CODES = {"zh", "en", "th"};
-
     private FramedSocketClient socket;
     private TinycapMicStreamer mic;
     private AgentController controller;
@@ -46,8 +43,10 @@ public final class MainActivity extends Activity {
     private PrevisitCoordinator previsitCoordinator;
     private PostvisitClient postvisitClient;
     private PostvisitCoordinator postvisitCoordinator;
+    private DeviceWorkflowClient deviceWorkflowClient;
     private final PcmPlayer player = new PcmPlayer();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final RealtimeAgentPanelState realtimeAgentState = new RealtimeAgentPanelState();
 
     private TextView connectionText;
     private TextView statusText;
@@ -57,6 +56,13 @@ public final class MainActivity extends Activity {
     private TextView translationText;
     private TextView entitiesText;
     private TextView historyText;
+    private TextView agentComplaintHistoryText;
+    private TextView agentObservationText;
+    private TextView agentExplanationText;
+    private TextView agentOptionsText;
+    private TextView agentEffectRiskFeeText;
+    private TextView agentQuestionsText;
+    private TextView agentEntitiesText;
     private TextView previsitStatusText;
     private TextView previsitSummaryText;
     private TextView previsitConsentText;
@@ -70,6 +76,8 @@ public final class MainActivity extends Activity {
     private Button previsitTab;
     private Button consultationTab;
     private Button postvisitTab;
+    private Button createdTab;
+    private Button doctorConfirmationTab;
     private FrameLayout stageContainer;
     private View previsitPage;
     private View consultationPage;
@@ -79,8 +87,7 @@ public final class MainActivity extends Activity {
     private TextView postvisitStatusText;
     private TextView postvisitSummaryText;
     private Button postvisitQrButton;
-    private Spinner patientLanguageSpinner;
-    private Spinner doctorLanguageSpinner;
+    private Spinner languagePairSpinner;
 
     private int ttsSampleRate;
     private int ttsChannels;
@@ -97,9 +104,13 @@ public final class MainActivity extends Activity {
     private ImageView postvisitQrImage;
     private TextView postvisitQrStatus;
     private boolean qrOpenedWhilePending;
+    private String visitId = "";
+    private String deviceToken = "";
+    private DeviceBinding deviceBinding;
     private String latestTranscript = "等待双方开始对话";
     private String latestTranslation = "译文将在这里显示";
     private String latestEntities = "";
+    private String latestFinalSpeaker = "";
     private final List<String> history = new ArrayList<>();
 
     @Override
@@ -108,12 +119,11 @@ public final class MainActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(buildUi());
         hideSystemBars();
-        setupServices();
-        previsitCoordinator.start();
+        deviceWorkflowClient = new DeviceWorkflowClient("http://127.0.0.1:8780");
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, REQUEST_RECORD_AUDIO);
         }
-        connectToLocalServer();
+        showPairingDialog();
     }
 
     @Override
@@ -126,6 +136,7 @@ public final class MainActivity extends Activity {
         if (previsitClient != null) previsitClient.close();
         if (postvisitCoordinator != null) postvisitCoordinator.close();
         if (postvisitClient != null) postvisitClient.close();
+        if (deviceWorkflowClient != null) deviceWorkflowClient.close();
         if (postvisitDialog != null && postvisitDialog.isShowing()) postvisitDialog.dismiss();
         if (mic != null) mic.close();
         if (socket != null) socket.close();
@@ -144,13 +155,66 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void showPairingDialog() {
+        EditText input = new EditText(this);
+        input.setHint("六位设备配对码");
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setSingleLine(true);
+        input.setPadding(dp(18), dp(12), dp(18), dp(12));
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("绑定本次就诊")
+                .setMessage("请输入管理员页面生成的设备配对码。")
+                .setView(input)
+                .setNegativeButton("退出", (value, which) -> finish())
+                .setPositiveButton("绑定", null)
+                .setCancelable(false)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String code = input.getText().toString().trim();
+                    if (code.length() != 6) {
+                        input.setError("请输入六位配对码");
+                        return;
+                    }
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                    deviceWorkflowClient.pair(code, "RK3576-ROOM", new PrevisitClient.Callback<>() {
+                        @Override public void onSuccess(DeviceBinding binding) {
+                            runOnUiThread(() -> {
+                                dialog.dismiss();
+                                activateBinding(binding);
+                            });
+                        }
+
+                        @Override public void onError(int statusCode, String message) {
+                            runOnUiThread(() -> {
+                                input.setError(message);
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            });
+                        }
+                    });
+                }));
+        dialog.show();
+    }
+
+    private void activateBinding(DeviceBinding binding) {
+        deviceBinding = binding;
+        visitId = binding.visitId;
+        deviceToken = binding.deviceToken;
+        setupServices();
+        languagePairSpinner.setSelection(LanguagePairSelection.indexOf(
+                binding.patientLanguage, binding.doctorLanguage));
+        languagePairSpinner.setEnabled(false);
+        applySelectedLanguages();
+        previsitCoordinator.start();
+        statusText.setText("已绑定 " + binding.patientDisplayName + "，等待完成诊前准备");
+    }
+
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.rgb(246, 248, 252));
 
-        root.addView(buildTopBar(), matchWrap(84));
-        root.addView(buildStageNavigation(), matchWrap(64));
+        root.addView(buildStageNavigation(), matchWrap(54));
         stageContainer = new FrameLayout(this);
         previsitPage = buildPrevisitPage();
         consultationPage = buildConsultationPage();
@@ -168,23 +232,46 @@ public final class MainActivity extends Activity {
         LinearLayout navigation = new LinearLayout(this);
         navigation.setOrientation(LinearLayout.HORIZONTAL);
         navigation.setGravity(Gravity.CENTER);
-        navigation.setPadding(dp(24), dp(7), dp(24), dp(7));
+        navigation.setPadding(dp(16), dp(4), dp(16), dp(4));
         navigation.setBackgroundColor(Color.WHITE);
-        previsitTab = actionButton("① 诊前", Color.rgb(37, 99, 235), Color.WHITE);
-        consultationTab = actionButton("② 诊中", Color.rgb(229, 231, 235), Color.rgb(55, 65, 81));
-        postvisitTab = actionButton("③ 诊后", Color.rgb(229, 231, 235), Color.rgb(55, 65, 81));
+        createdTab = actionButton("① 建档", Color.rgb(220, 252, 231), Color.rgb(22, 101, 52));
+        previsitTab = actionButton("② 诊前准备", Color.rgb(37, 99, 235), Color.WHITE);
+        consultationTab = actionButton("③ 诊中沟通", Color.rgb(229, 231, 235), Color.rgb(55, 65, 81));
+        doctorConfirmationTab = actionButton("④ 医生确认", Color.rgb(229, 231, 235), Color.rgb(55, 65, 81));
+        postvisitTab = actionButton("⑤ 患者查看", Color.rgb(229, 231, 235), Color.rgb(55, 65, 81));
         previsitTab.setOnClickListener(view -> showStage(VisitStagePolicy.Stage.PREVISIT));
         consultationTab.setOnClickListener(view -> showStage(VisitStagePolicy.Stage.CONSULTATION));
         postvisitTab.setOnClickListener(view -> showStage(VisitStagePolicy.Stage.POSTVISIT));
-        navigation.addView(new SpaceView(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        navigation.addView(previsitTab, new LinearLayout.LayoutParams(0, dp(50), 1f));
-        LinearLayout.LayoutParams consultationParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
-        consultationParams.setMarginStart(dp(12));
+        doctorConfirmationTab.setOnClickListener(view -> showStage(VisitStagePolicy.Stage.POSTVISIT));
+        createdTab.setEnabled(false);
+        navigation.addView(createdTab, new LinearLayout.LayoutParams(0, dp(46), 0.8f));
+        navigation.addView(previsitTab, new LinearLayout.LayoutParams(0, dp(46), 1f));
+        LinearLayout.LayoutParams consultationParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        consultationParams.setMarginStart(dp(8));
         navigation.addView(consultationTab, consultationParams);
-        LinearLayout.LayoutParams postvisitParams = new LinearLayout.LayoutParams(0, dp(50), 1f);
-        postvisitParams.setMarginStart(dp(12));
+        LinearLayout.LayoutParams doctorParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        doctorParams.setMarginStart(dp(8));
+        navigation.addView(doctorConfirmationTab, doctorParams);
+        LinearLayout.LayoutParams postvisitParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        postvisitParams.setMarginStart(dp(8));
         navigation.addView(postvisitTab, postvisitParams);
-        navigation.addView(new SpaceView(this), new LinearLayout.LayoutParams(0, 1, 1f));
+
+        languagePairSpinner = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                LanguagePairSelection.labels()
+        );
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        languagePairSpinner.setAdapter(adapter);
+        languagePairSpinner.setSelection(0);
+        languagePairSpinner.setBackground(roundRect(Color.rgb(30, 64, 175), 12));
+        LinearLayout.LayoutParams pairParams = new LinearLayout.LayoutParams(dp(240), dp(46));
+        pairParams.setMarginStart(dp(14));
+        navigation.addView(languagePairSpinner, pairParams);
+
+        connectionText = text("", 1, Color.TRANSPARENT, false);
+        connectionText.setVisibility(View.GONE);
         return navigation;
     }
 
@@ -297,12 +384,17 @@ public final class MainActivity extends Activity {
     }
 
     private void styleStageTabs() {
+        styleStageTab(createdTab, false, !visitId.isEmpty());
         styleStageTab(previsitTab, currentStage == VisitStagePolicy.Stage.PREVISIT,
                 latestPrevisitState != null && latestPrevisitState.type != PrevisitState.Type.PENDING);
         styleStageTab(consultationTab, currentStage == VisitStagePolicy.Stage.CONSULTATION,
                 consultationEnded);
-        styleStageTab(postvisitTab, currentStage == VisitStagePolicy.Stage.POSTVISIT,
-                latestPostvisitState != null && latestPostvisitState.type == PostvisitState.Type.PUBLISHED);
+        boolean published = latestPostvisitState != null
+                && latestPostvisitState.type == PostvisitState.Type.PUBLISHED;
+        styleStageTab(doctorConfirmationTab,
+                currentStage == VisitStagePolicy.Stage.POSTVISIT && !published, published);
+        styleStageTab(postvisitTab,
+                currentStage == VisitStagePolicy.Stage.POSTVISIT && published, published);
     }
 
     private void styleStageTab(Button button, boolean selected, boolean completed) {
@@ -363,35 +455,6 @@ public final class MainActivity extends Activity {
         return "true".equals(value) ? "已同意" : "未同意";
     }
 
-    private View buildTopBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(24), dp(10), dp(24), dp(10));
-        bar.setBackgroundColor(Color.rgb(17, 24, 39));
-
-        LinearLayout title = new LinearLayout(this);
-        title.setOrientation(LinearLayout.VERTICAL);
-        TextView name = text("牙科沟通 Agent", 25, Color.WHITE, true);
-        TextView visit = text("初诊咨询 · " + VISIT_ID, 14, Color.rgb(170, 184, 205), false);
-        title.addView(name);
-        title.addView(visit);
-        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        TextView simulation = badge("工程验证 · 模拟识别", Color.rgb(146, 64, 14), Color.rgb(255, 237, 213));
-        bar.addView(simulation, wrapWrap(0, dp(8)));
-
-        patientLanguageSpinner = languageSpinner(0);
-        doctorLanguageSpinner = languageSpinner(2);
-        bar.addView(labeledSpinner("患者", patientLanguageSpinner), wrapWrap(dp(8), 0));
-        bar.addView(labeledSpinner("牙医", doctorLanguageSpinner), wrapWrap(dp(8), 0));
-
-        connectionText = badge("● 连接中", Color.rgb(30, 64, 175), Color.rgb(219, 234, 254));
-        connectionText.setOnClickListener(view -> reconnect());
-        bar.addView(connectionText, wrapWrap(dp(12), 0));
-        return bar;
-    }
-
     private View buildPrevisitSummary() {
         LinearLayout summary = new LinearLayout(this);
         summary.setOrientation(LinearLayout.VERTICAL);
@@ -446,7 +509,7 @@ public final class MainActivity extends Activity {
         );
         startConsultationButton.setTextSize(15);
         startConsultationButton.setVisibility(View.GONE);
-        startConsultationButton.setOnClickListener(view -> beginConsultation());
+        startConsultationButton.setOnClickListener(view -> confirmIdentityAndBegin());
         LinearLayout.LayoutParams startParams = new LinearLayout.LayoutParams(dp(200), dp(58));
         startParams.setMarginStart(dp(10));
         actions.addView(startConsultationButton, startParams);
@@ -499,22 +562,72 @@ public final class MainActivity extends Activity {
     private View buildStatusPanel() {
         LinearLayout panel = card();
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(22), dp(20), dp(22), dp(18));
-        TextView agentLabel = text("Agent 状态", 15, Color.rgb(107, 114, 128), false);
-        panel.addView(agentLabel);
-        statusText = text("正在连接本地电脑…", 25, Color.rgb(17, 24, 39), true);
-        statusText.setPadding(0, dp(8), 0, dp(18));
+        panel.setPadding(dp(18), dp(16), dp(18), dp(14));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text("实时 Agent", 20, Color.rgb(17, 24, 39), true),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        heading.addView(badge("仅最终字幕", Color.rgb(30, 64, 175), Color.rgb(219, 234, 254)));
+        panel.addView(heading);
+        statusText = text("正在连接本地电脑…", 17, Color.rgb(55, 65, 81), true);
+        statusText.setPadding(0, dp(8), 0, dp(8));
+        statusText.setOnClickListener(view -> reconnect());
         panel.addView(statusText);
 
-        panel.addView(step("1", "点击医生说或患者说"));
-        panel.addView(step("2", "自然讲话，系统自动分句"));
-        panel.addView(step("3", "查看译文并听语音播报"));
-        panel.addView(step("4", "关键牙位、过敏和否定需核对"));
+        TextView legend = text(
+                "来源：患者诊前填写 / 患者原话 / 医生原话 / 医生确认",
+                11, Color.rgb(75, 85, 99), false
+        );
+        legend.setPadding(0, 0, 0, dp(8));
+        panel.addView(legend);
 
-        TextView privacy = text("原始音频不保存\nTTS 播放期间暂停采音", 15, Color.rgb(22, 101, 52), true);
-        privacy.setPadding(0, dp(24), 0, 0);
-        panel.addView(privacy);
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout sections = new LinearLayout(this);
+        sections.setOrientation(LinearLayout.VERTICAL);
+        agentComplaintHistoryText = addAgentSection(sections, "主诉与相关病史");
+        agentObservationText = addAgentSection(sections, "检查观察");
+        agentExplanationText = addAgentSection(sections, "医生原话 / 已解释");
+        agentOptionsText = addAgentSection(sections, "方案 / 备选方案");
+        agentEffectRiskFeeText = addAgentSection(sections, "效果 / 风险 / 费用");
+        agentQuestionsText = addAgentSection(sections, "患者问题（待回答）");
+        agentEntitiesText = addAgentSection(sections, "待确认关键实体");
+        scroll.addView(sections, matchWrap(0));
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        renderRealtimeAgentPanel();
         return panel;
+    }
+
+    private TextView addAgentSection(LinearLayout parent, String title) {
+        TextView label = text(title, 13, Color.rgb(17, 24, 39), true);
+        label.setPadding(0, dp(7), 0, dp(2));
+        parent.addView(label);
+        TextView value = text("—", 12, Color.rgb(55, 65, 81), false);
+        value.setLineSpacing(dp(2), 1f);
+        value.setPadding(dp(9), dp(6), dp(9), dp(6));
+        value.setBackground(roundRect(Color.rgb(248, 250, 252), 8));
+        parent.addView(value, matchWrap(0));
+        return value;
+    }
+
+    private void renderRealtimeAgentPanel() {
+        if (agentComplaintHistoryText == null) return;
+        agentComplaintHistoryText.setText(
+                realtimeAgentState.render(RealtimeAgentPanelState.Section.CHIEF_COMPLAINT)
+                        + "\n"
+                        + realtimeAgentState.render(RealtimeAgentPanelState.Section.RELEVANT_HISTORY)
+        );
+        agentObservationText.setText(realtimeAgentState.render(
+                RealtimeAgentPanelState.Section.EXAMINATION_OBSERVATION));
+        agentExplanationText.setText(realtimeAgentState.render(
+                RealtimeAgentPanelState.Section.DOCTOR_EXPLANATION));
+        agentOptionsText.setText(realtimeAgentState.render(
+                RealtimeAgentPanelState.Section.DISCUSSED_OPTIONS));
+        agentEffectRiskFeeText.setText(realtimeAgentState.render(
+                RealtimeAgentPanelState.Section.EFFECT_RISK_FEE));
+        agentQuestionsText.setText(realtimeAgentState.render(
+                RealtimeAgentPanelState.Section.PATIENT_QUESTIONS));
+        agentEntitiesText.setText(realtimeAgentState.render(
+                RealtimeAgentPanelState.Section.PENDING_ENTITIES));
     }
 
     private View buildControls() {
@@ -567,7 +680,8 @@ public final class MainActivity extends Activity {
         });
         socket = createSocket();
         controller = new AgentController(
-                VISIT_ID,
+                visitId,
+                deviceToken,
                 json -> socket.sendJson(json),
                 new AgentController.MicControl() {
                     @Override public void start() { mic.start(); }
@@ -575,7 +689,7 @@ public final class MainActivity extends Activity {
                 }
         );
 
-        previsitClient = new PrevisitClient("http://127.0.0.1:8780");
+        previsitClient = new PrevisitClient("http://127.0.0.1:8780", deviceToken);
         PrevisitCoordinator.Poller poller = new PrevisitCoordinator.Poller() {
             private Runnable scheduled;
 
@@ -596,7 +710,7 @@ public final class MainActivity extends Activity {
             }
         };
         previsitCoordinator = new PrevisitCoordinator(
-                VISIT_ID,
+                visitId,
                 previsitClient,
                 poller,
                 new PrevisitCoordinator.Listener() {
@@ -614,7 +728,7 @@ public final class MainActivity extends Activity {
                 }
         );
 
-        postvisitClient = new PostvisitClient("http://127.0.0.1:8780");
+        postvisitClient = new PostvisitClient("http://127.0.0.1:8780", deviceToken);
         PostvisitCoordinator.Poller postvisitPoller = new PostvisitCoordinator.Poller() {
             private Runnable scheduled;
 
@@ -635,7 +749,7 @@ public final class MainActivity extends Activity {
             }
         };
         postvisitCoordinator = new PostvisitCoordinator(
-                VISIT_ID,
+                visitId,
                 postvisitClient,
                 postvisitPoller,
                 new PostvisitCoordinator.Listener() {
@@ -736,9 +850,12 @@ public final class MainActivity extends Activity {
             }
             case "transcript.final" -> {
                 latestTranscript = event.text;
+                latestFinalSpeaker = event.speaker;
                 transcriptText.setText(event.text);
                 speakerText.setText(("doctor".equals(event.speaker) ? "牙医" : "患者")
                         + " · " + languageLabel(event.language));
+                realtimeAgentState.applyFinalUtterance(event.speaker, event.text);
+                renderRealtimeAgentPanel();
             }
             case "translation.final" -> {
                 latestTranslation = event.text;
@@ -748,6 +865,10 @@ public final class MainActivity extends Activity {
             case "entity.detected" -> {
                 latestEntities = String.join("    ", event.entityLabels);
                 entitiesText.setText(latestEntities);
+                if (!latestFinalSpeaker.isEmpty()) {
+                    realtimeAgentState.applyEntities(latestFinalSpeaker, event.entityLabels);
+                    renderRealtimeAgentPanel();
+                }
             }
             case "tts.start" -> {
                 ttsSampleRate = event.sampleRate;
@@ -801,13 +922,11 @@ public final class MainActivity extends Activity {
     }
 
     private void applySelectedLanguages() {
-        int patientIndex = patientLanguageSpinner.getSelectedItemPosition();
-        int doctorIndex = doctorLanguageSpinner.getSelectedItemPosition();
-        if (patientIndex == doctorIndex) {
-            throw new IllegalArgumentException("牙医和患者语言不能相同");
-        }
-        controller.setPatientLanguage(LANGUAGE_CODES[patientIndex]);
-        controller.setDoctorLanguage(LANGUAGE_CODES[doctorIndex]);
+        LanguagePairSelection pair = LanguagePairSelection.at(
+                languagePairSpinner.getSelectedItemPosition()
+        );
+        controller.setPatientLanguage(pair.patientLanguage);
+        controller.setDoctorLanguage(pair.doctorLanguage);
     }
 
     private void togglePause() {
@@ -826,8 +945,20 @@ public final class MainActivity extends Activity {
                 .setTitle("结束本次沟通？")
                 .setMessage("结束后将停止采音，并生成医生审核用的诊后草稿。")
                 .setNegativeButton("继续沟通", null)
-                .setPositiveButton("确认结束", (dialog, which) -> completeEndSession())
+                .setPositiveButton("确认结束", (dialog, which) -> requestEndSession())
                 .show();
+    }
+
+    private void requestEndSession() {
+        deviceWorkflowClient.endConsultation(deviceToken, new PrevisitClient.Callback<>() {
+            @Override public void onSuccess(String value) {
+                runOnUiThread(() -> completeEndSession());
+            }
+
+            @Override public void onError(int statusCode, String message) {
+                runOnUiThread(() -> onServiceError(new Exception(message)));
+            }
+        });
     }
 
     private void completeEndSession() {
@@ -896,7 +1027,7 @@ public final class MainActivity extends Activity {
         );
         language.setPadding(0, dp(16), 0, dp(18));
         copy.addView(language);
-        copy.addView(badge(VISIT_ID, Color.rgb(30, 64, 175), Color.rgb(219, 234, 254)));
+        copy.addView(badge(visitId, Color.rgb(30, 64, 175), Color.rgb(219, 234, 254)));
         previsitQrStatus = text("● 正在加载二维码…", 20, Color.rgb(22, 101, 52), true);
         previsitQrStatus.setPadding(0, dp(24), 0, dp(18));
         copy.addView(previsitQrStatus);
@@ -969,7 +1100,10 @@ public final class MainActivity extends Activity {
 
         previsitStatusText.setText("✓ 诊前信息已提交 · " + state.patientDisplayName);
         previsitSummaryText.setText(previsitSummary(state));
-        if (state.type == PrevisitState.Type.SUBMITTED_READY) {
+        realtimeAgentState.seedPrevisit(state.intakeDetails);
+        renderRealtimeAgentPanel();
+        if (state.type == PrevisitState.Type.SUBMITTED_READY
+                || state.type == PrevisitState.Type.SUBMITTED_IDENTITY_REQUIRED) {
             previsitConsentText.setText("✓ AI 辅助与采音授权已确认");
             previsitConsentText.setTextColor(Color.rgb(22, 101, 52));
             if (!consultationStarted) {
@@ -980,9 +1114,9 @@ public final class MainActivity extends Activity {
                         false
                 ));
             }
-            startConsultationButton.setVisibility(
-                    consultationStarted ? View.GONE : View.VISIBLE
-            );
+            startConsultationButton.setText(state.type == PrevisitState.Type.SUBMITTED_READY
+                    ? "开始诊中翻译" : "核对身份并开始");
+            startConsultationButton.setVisibility(consultationStarted ? View.GONE : View.VISIBLE);
         } else {
             controller.setPrevisitAuthorized(false);
             consultationStarted = false;
@@ -1006,7 +1140,7 @@ public final class MainActivity extends Activity {
         showQrButton.setOnClickListener(view -> previsitCoordinator.start());
         if (statusCode == 404) {
             previsitStatusText.setText("未找到本次就诊");
-            previsitSummaryText.setText("请先在管理员页面创建 " + VISIT_ID);
+            previsitSummaryText.setText("请先在管理员页面创建并配对就诊");
         } else {
             previsitStatusText.setText("无法读取诊前状态");
             previsitSummaryText.setText("请检查电脑服务和 8780 端口映射");
@@ -1139,7 +1273,9 @@ public final class MainActivity extends Activity {
     }
 
     private void beginConsultation() {
-        if (latestPrevisitState == null || !latestPrevisitState.allowsConsultation()) {
+        if (latestPrevisitState == null
+                || (latestPrevisitState.type != PrevisitState.Type.SUBMITTED_READY
+                && latestPrevisitState.type != PrevisitState.Type.SUBMITTED_IDENTITY_REQUIRED)) {
             renderPrevisitError(-1);
             return;
         }
@@ -1154,6 +1290,44 @@ public final class MainActivity extends Activity {
                 : "授权已确认，正在等待本地翻译服务");
         updateConversationControls();
         showStage(VisitStagePolicy.afterConsultationBegin().stage());
+    }
+
+    private void confirmIdentityAndBegin() {
+        if (deviceBinding == null || latestPrevisitState == null) return;
+        String message = "患者：" + deviceBinding.patientDisplayName
+                + "\n牙医：" + deviceBinding.dentistName
+                + "\n语言：" + deviceBinding.patientLanguage + " ↔ "
+                + deviceBinding.doctorLanguage
+                + "\n\n请与患者共同核对以上信息。";
+        new AlertDialog.Builder(this)
+                .setTitle("核对身份与语言")
+                .setMessage(message)
+                .setNegativeButton("返回核对", null)
+                .setPositiveButton("信息正确", (dialog, which) -> {
+                    statusText.setText("正在确认身份...");
+                    deviceWorkflowClient.confirmIdentity(deviceToken, new PrevisitClient.Callback<>() {
+                        @Override public void onSuccess(String value) {
+                            deviceWorkflowClient.beginConsultation(
+                                    deviceToken, new PrevisitClient.Callback<>() {
+                                        @Override public void onSuccess(String ignored) {
+                                            runOnUiThread(() -> {
+                                                connectToLocalServer();
+                                                beginConsultation();
+                                            });
+                                        }
+
+                                        @Override public void onError(int code, String error) {
+                                            runOnUiThread(() -> onServiceError(new Exception(error)));
+                                        }
+                                    });
+                        }
+
+                        @Override public void onError(int code, String error) {
+                            runOnUiThread(() -> onServiceError(new Exception(error)));
+                        }
+                    });
+                })
+                .show();
     }
 
     private static boolean hasPngSignature(byte[] value) {
@@ -1231,28 +1405,6 @@ public final class MainActivity extends Activity {
         repeatButton.setEnabled(false);
         pauseButton.setEnabled(enabled);
         endButton.setEnabled(enabled);
-    }
-
-    private Spinner languageSpinner(int selected) {
-        Spinner spinner = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_spinner_item,
-                LANGUAGE_LABELS
-        );
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-        spinner.setSelection(selected);
-        return spinner;
-    }
-
-    private View labeledSpinner(String label, Spinner spinner) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(8), 0, dp(8), 0);
-        box.addView(text(label, 11, Color.rgb(156, 163, 175), false));
-        box.addView(spinner, new LinearLayout.LayoutParams(dp(122), dp(42)));
-        return box;
     }
 
     private View step(String number, String value) {

@@ -24,6 +24,8 @@ export function createDentalAgentServer({
   tts = synthesizeTts,
   onFinalResult = async () => {},
   onSessionEnded = async () => {},
+  onSessionStarted = async () => {},
+  authorizeProcessing = async () => {},
 } = {}) {
   const server = net.createServer((socket) => {
     logger(`client connected address=${socket.remoteAddress ?? 'unknown'}`);
@@ -42,6 +44,8 @@ export function createDentalAgentServer({
       },
       onFinalResult,
       onSessionEnded,
+      onSessionStarted,
+      authorizeProcessing,
     });
     let queue = Promise.resolve();
 

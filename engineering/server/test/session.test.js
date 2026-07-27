@@ -11,7 +11,7 @@ function frame(amplitude, samples = 320) {
   return pcm;
 }
 
-function fixture({ onFinalResult, onSessionEnded } = {}) {
+function fixture({ onFinalResult, onSessionEnded, onSessionStarted, authorizeProcessing } = {}) {
   const sent = [];
   const provider = {
     async finalize(input) {
@@ -41,6 +41,8 @@ function fixture({ onFinalResult, onSessionEnded } = {}) {
     },
     onFinalResult,
     onSessionEnded,
+    onSessionStarted,
+    authorizeProcessing,
   });
   return { session, sent };
 }
@@ -59,14 +61,54 @@ test('final result is associated with visitId before entering the visit record',
 
   assert.equal(recorded.length, 1);
   assert.equal(recorded[0].visitId, 'demo-001');
+  assert.equal(recorded[0].sessionId, 'session-demo-001');
   assert.equal(recorded[0].speaker, 'patient');
   assert.equal(recorded[0].transcript, '右下这颗牙咬硬的东西会疼。');
+});
+
+test('session start is rejected before the device authorization gate passes', async () => {
+  const { session, sent } = fixture({
+    async onSessionStarted() { throw new Error('device authorization is required'); },
+  });
+  await assert.rejects(session.handleJson({
+    event: 'session.start', visitId: 'demo-001', deviceToken: 'wrong',
+    patientLanguage: 'zh', doctorLanguage: 'th',
+  }), /device authorization/);
+  assert.equal(sent.length, 0);
+});
+
+test('active PCM is rejected immediately after processing authorization is withdrawn', async () => {
+  let active = true;
+  const { session, sent } = fixture({
+    async onSessionStarted() {},
+    async authorizeProcessing() {
+      if (!active) throw new Error('consent is not active');
+    },
+  });
+  await startPatientSession(session);
+  sent.length = 0;
+  active = false;
+  await assert.rejects(session.handlePcm(frame(1200)), /consent is not active/);
+  assert.equal(sent.length, 0);
+});
+
+test('speaker language direction must match the languages fixed at session start', async () => {
+  const { session } = fixture();
+  await session.handleJson({
+    event: 'session.start', visitId: 'demo-001', sessionId: 'session-demo-001',
+    patientLanguage: 'zh', doctorLanguage: 'th',
+  });
+  await assert.rejects(session.handleJson({
+    event: 'speaker.select', speaker: 'patient',
+    sourceLanguage: 'en', targetLanguage: 'th',
+  }), /session language direction/);
 });
 
 async function startPatientSession(session) {
   await session.handleJson({
     event: 'session.start',
     visitId: 'demo-001',
+    sessionId: 'session-demo-001',
     patientLanguage: 'zh',
     doctorLanguage: 'th',
   });
@@ -84,6 +126,7 @@ test('session.start returns session.ready without medical content', async () => 
   await session.handleJson({
     event: 'session.start',
     visitId: 'demo-001',
+    sessionId: 'session-demo-001',
     patientLanguage: 'zh',
     doctorLanguage: 'th',
   });
@@ -93,6 +136,7 @@ test('session.start returns session.ready without medical content', async () => 
     value: {
       event: 'session.ready',
       visitId: 'demo-001',
+      sessionId: 'session-demo-001',
       simulatedProvider: true,
     },
   });
@@ -160,8 +204,8 @@ test('session.end prevents later PCM processing', async () => {
 test('session.end invokes the visit callback before emitting session.ended', async () => {
   const ended = [];
   const { session, sent } = fixture({
-    async onSessionEnded({ visitId }) {
-      ended.push(visitId);
+    async onSessionEnded({ visitId, sessionId }) {
+      ended.push(`${visitId}:${sessionId}`);
       assert.equal(sent.some((item) => item.value?.event === 'session.ended'), false);
     },
   });
@@ -169,6 +213,6 @@ test('session.end invokes the visit callback before emitting session.ended', asy
 
   await session.handleJson({ event: 'session.end' });
 
-  assert.deepEqual(ended, ['demo-001']);
+  assert.deepEqual(ended, ['demo-001:session-demo-001']);
   assert.equal(sent.at(-1).value.event, 'session.ended');
 });

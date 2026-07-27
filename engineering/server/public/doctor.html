@@ -17,19 +17,19 @@
         <div class="field full"><label>检查观察（牙医填写）</label><textarea name="examinationObservation"></textarea></div>
         <div class="field full"><label>已解释的治疗路径（牙医填写）</label><textarea name="explainedOptions"></textarea></div>
         <div class="field full"><label>待确认事项</label><textarea name="pendingItems"></textarea></div>
-      </div><div class="actions"><button class="button" type="submit">保存医生记录草稿</button></div></form></div>
+      </div><div class="actions"><button class="button" type="submit">保存医生记录草稿</button><button id="confirm-record" class="button primary" type="button">确认医生记录</button></div></form></div>
     </section>
     <aside>
       <div class="card"><h2>关键实体确认</h2><div id="critical-entities" class="checks"></div><div class="actions"><button id="confirm-entities" class="button" type="button">确认所列实体</button></div></div>
       <div class="card"><h2>患者小结草稿</h2><form id="patient-draft">
-        <div class="field"><label>本次讨论</label><textarea name="discussion"></textarea></div>
-        <div class="field"><label>牙医确认的下一步</label><textarea name="plan"></textarea></div>
-        <div class="field"><label>费用构成</label><textarea name="fees"></textarea></div>
-        <div class="field"><label>注意事项</label><textarea name="instructions"></textarea></div>
-        <div class="field"><label>危险信号</label><textarea name="warningSigns"></textarea></div>
-        <div class="field"><label>复诊安排</label><textarea name="followUp"></textarea></div>
-        <div class="field"><label>理解确认题（每行一题）</label><textarea name="teachBackQuestions"></textarea></div>
-        <div class="actions"><button class="button" type="submit">保存患者小结草稿</button><button id="publish-summary" class="button primary" type="button">牙医确认并发布</button></div>
+        <fieldset data-summary-scope="source"><legend>医生语言原文</legend>
+          <div class="field"><label>本次讨论</label><textarea name="sourceDiscussion"></textarea></div><div class="field"><label>牙医确认的下一步</label><textarea name="sourcePlan"></textarea></div><div class="field"><label>费用构成</label><textarea name="sourceFees"></textarea></div><div class="field"><label>注意事项</label><textarea name="sourceInstructions"></textarea></div><div class="field"><label>危险信号</label><textarea name="sourceWarningSigns"></textarea></div><div class="field"><label>复诊安排</label><textarea name="sourceFollowUp"></textarea></div><div class="field"><label>理解确认题（每行一题）</label><textarea name="sourceTeachBackQuestions"></textarea></div>
+        </fieldset>
+        <fieldset data-summary-scope="patient"><legend>患者语言版本</legend>
+          <div class="field"><label>本次讨论</label><textarea name="patientDiscussion"></textarea></div><div class="field"><label>牙医确认的下一步</label><textarea name="patientPlan"></textarea></div><div class="field"><label>费用构成</label><textarea name="patientFees"></textarea></div><div class="field"><label>注意事项</label><textarea name="patientInstructions"></textarea></div><div class="field"><label>危险信号</label><textarea name="patientWarningSigns"></textarea></div><div class="field"><label>复诊安排</label><textarea name="patientFollowUp"></textarea></div><div class="field"><label>理解确认题（每行一题）</label><textarea name="patientTeachBackQuestions"></textarea></div>
+        </fieldset>
+        <label class="check preview-check"><input type="checkbox" name="previewConfirmed"><span>我已预览并核对患者语言版本</span></label>
+        <div class="actions"><button class="button" type="submit">保存双语小结草稿</button><button id="publish-summary" class="button primary" type="button">牙医确认并发布</button></div>
       </form></div>
     </aside>
   </div>

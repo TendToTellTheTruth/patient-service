@@ -12,6 +12,7 @@ export function createLocalDentalAgentSystem({
   logger = console.log,
   providerFactory,
   tts,
+  adminToken = process.env.LOCAL_ADMIN_TOKEN || randomBytes(24).toString('base64url'),
 } = {}) {
   const streamServer = createDentalAgentServer({
     host: streamHost,
@@ -19,6 +20,20 @@ export function createLocalDentalAgentSystem({
     logger,
     providerFactory,
     tts,
+    onSessionStarted: async ({
+      visitId, deviceToken, patientLanguage, doctorLanguage,
+    }) => {
+      if (adminToken) store.authorizeDeviceSession(
+        visitId, deviceToken, patientLanguage, doctorLanguage,
+      );
+    },
+    authorizeProcessing: async ({
+      visitId, deviceToken, patientLanguage, doctorLanguage,
+    }) => {
+      if (adminToken) store.authorizeDeviceSession(
+        visitId, deviceToken, patientLanguage, doctorLanguage,
+      );
+    },
     onFinalResult: async (result) => {
       store.appendConversation(result.visitId, result);
       logger(`visit record appended visitId=${result.visitId} sequence=${result.sequence}`);
@@ -34,13 +49,16 @@ export function createLocalDentalAgentSystem({
     port: httpPort,
     publicBaseUrl,
     logger,
+    adminToken,
   });
 
   return {
     store,
     streamServer,
     httpServer,
+    adminToken,
     async start() {
+      logger(`local admin token=${adminToken}`);
       await httpServer.start();
       try {
         await streamServer.start();
@@ -58,3 +76,4 @@ export function createLocalDentalAgentSystem({
     },
   };
 }
+import { randomBytes } from 'node:crypto';

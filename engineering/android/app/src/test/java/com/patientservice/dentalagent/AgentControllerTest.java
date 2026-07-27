@@ -11,6 +11,15 @@ import org.junit.Test;
 
 public class AgentControllerTest {
     @Test
+    public void secureSessionHandshakeIncludesDeviceToken() {
+        FakeTransport transport = new FakeTransport();
+        AgentController controller = new AgentController(
+                "demo-001", "device-secret", transport, new FakeMic());
+        controller.connect();
+        assertTrue(transport.messages.get(0).contains("\"deviceToken\":\"device-secret\""));
+    }
+
+    @Test
     public void selectingPatientSetsChineseToThaiAndStartsMic() {
         Fixture fixture = connected();
 

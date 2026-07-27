@@ -17,6 +17,13 @@
   <main class="container">
     <div id="page-status" class="notice">正在读取就诊信息…</div>
 
+    <section id="verification-view" class="card">
+      <h1 data-i18n="verifyTitle">验证本次就诊</h1>
+      <p class="muted" data-i18n="verifyHelp">请输入门诊提供的六位验证码。</p>
+      <form id="verification-form"><div class="field"><label data-i18n="verifyCode">就诊验证码</label><input name="patientCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></div><div class="actions"><button class="button primary" type="submit" data-i18n="verifySubmit">验证并继续</button></div></form>
+      <div id="verification-status" class="status-line"></div>
+    </section>
+
     <section id="intake-view" class="card hidden">
       <h1 data-i18n="intakeTitle">诊前轻问诊</h1>
       <p class="muted" data-i18n="intakeHelp">请填写您本人了解的信息；AI 不判断适合什么治疗。</p>
@@ -39,10 +46,12 @@
           <label class="check"><input type="checkbox" name="wantsAlternatives"><span data-i18n="wantsAlternatives">可选择的治疗路径</span></label>
         </div>
         <h3 data-i18n="consentTitle">AI 辅助与采音授权</h3>
-        <div class="checks">
-          <label class="check"><input type="checkbox" name="aiConsent"><span data-i18n="aiConsent">我同意本次就诊使用 AI 辅助整理和翻译；我可以随时退出。</span></label>
-          <label class="check"><input type="checkbox" name="audioConsent"><span data-i18n="audioConsent">我同意本次沟通采音；工程验证不保存原始录音。</span></label>
+        <div class="consent-grid">
+          <fieldset class="consent-item"><legend data-i18n="aiConsent">使用 AI 辅助整理和翻译</legend><label><input type="radio" name="consentAi" value="accepted" required><span data-i18n="agree">同意</span></label><label><input type="radio" name="consentAi" value="declined"><span data-i18n="decline">不同意</span></label></fieldset>
+          <fieldset class="consent-item"><legend data-i18n="audioConsent">实时采音且不保存原始录音</legend><label><input type="radio" name="consentAudio" value="accepted" required><span data-i18n="agree">同意</span></label><label><input type="radio" name="consentAudio" value="declined"><span data-i18n="decline">不同意</span></label></fieldset>
+          <fieldset class="consent-item"><legend data-i18n="summaryConsent">在本专属页面接收医生批准的小结</legend><label><input type="radio" name="consentSummary" value="accepted" required><span data-i18n="agree">同意</span></label><label><input type="radio" name="consentSummary" value="declined"><span data-i18n="decline">不同意</span></label></fieldset>
         </div>
+        <p class="muted" data-i18n="manualFlow">不同意 AI 或采音不影响正常就诊，门诊将改用人工沟通流程。</p>
         <div class="actions"><button class="button primary" type="submit" data-i18n="submit">提交诊前信息</button></div>
       </form>
       <div id="intake-status" class="status-line"></div>
@@ -50,7 +59,8 @@
 
     <section id="waiting-view" class="card hidden">
       <h2 data-i18n="waitingTitle">诊前信息已提交</h2>
-      <p data-i18n="waitingText">牙医将结合当面沟通进行确认。诊后小结发布后会显示在本页面。</p>
+      <p id="waiting-text" data-i18n="waitingText">牙医将结合当面沟通进行确认。诊后小结发布后会显示在本页面。</p>
+      <div class="actions"><button id="withdraw-consent" class="button danger" type="button" data-i18n="withdrawConsent">撤回 AI 与采音授权</button></div>
     </section>
 
     <section id="summary-view" class="card hidden">

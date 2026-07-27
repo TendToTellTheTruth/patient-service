@@ -7,6 +7,8 @@ public final class PcmConverter {
     private static final int BYTES_PER_SAMPLE = 2;
     private static final int INPUT_FRAME_BYTES = INPUT_CHANNELS * BYTES_PER_SAMPLE;
     private static final int DOWNSAMPLE_RATIO = 3;
+    private static final int MIC_LEFT_CHANNEL = 4;
+    private static final int MIC_RIGHT_CHANNEL = 5;
 
     private byte[] pending = new byte[0];
     private long inputFrameIndex = 0;
@@ -21,10 +23,10 @@ public final class PcmConverter {
                 (completeBytes / INPUT_FRAME_BYTES / DOWNSAMPLE_RATIO + 1) * 2
         );
         for (int offset = 0; offset < completeBytes; offset += INPUT_FRAME_BYTES) {
-            short ch0 = readLe16(data, offset);
-            short ch1 = readLe16(data, offset + 2);
+            short left = readLe16(data, offset + MIC_LEFT_CHANNEL * BYTES_PER_SAMPLE);
+            short right = readLe16(data, offset + MIC_RIGHT_CHANNEL * BYTES_PER_SAMPLE);
             if (inputFrameIndex % DOWNSAMPLE_RATIO == 0) {
-                short mono = (short) (((int) ch0 + (int) ch1) / 2);
+                short mono = (short) (((int) left + (int) right) / 2);
                 output.write(mono & 0xff);
                 output.write((mono >> 8) & 0xff);
             }
